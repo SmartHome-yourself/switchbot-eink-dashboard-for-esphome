@@ -1,6 +1,14 @@
 substitutions:
+  # Gerätename (Hostname in ESPHome/HA) und Anzeigename – bei Bedarf anpassen
   name: epaper-dashboard
   friendly_name: "E-Paper Dashboard"
+
+  # Zeitzone für Uhrzeit, Datum und Nachtruhe
+  timezone: Europe/Berlin
+
+  # Akku-Kalibrierung: Faktor des Spannungsteilers an GPIO34
+  # (Standardwert aus dem Projekt; bei abweichender Messung anpassen)
+  battery_calibration: "1.994"
 
 esphome:
   name: ${name}
@@ -165,26 +173,31 @@ wifi:
   networks:
     - ssid: !secret wifi_ssid
       password: !secret wifi_password
-  manual_ip:
-    static_ip: 192.168.178.159
-    gateway: 192.168.178.1
-    subnet: 255.255.255.0
+  # Standard: IP-Adresse per DHCP.
+  # Für eine feste IP den folgenden Block einkommentieren und die Platzhalter
+  # durch die Werte des eigenen Netzwerks ersetzen:
+  # manual_ip:
+  #   static_ip: 192.168.x.x
+  #   gateway: 192.168.x.1
+  #   subnet: 255.255.255.0
   fast_connect: true
   min_auth_mode: WPA2
   power_save_mode: none
   output_power: 20dB
   ap:
     ssid: "Epaper Fallback Hotspot"
-    password: "pw_eingeben"
+    password: !secret ap_password
 
 captive_portal:
 
 time:
   - platform: sntp
     id: sntp_time
-    timezone: Europe/Berlin
+    timezone: ${timezone}
     servers:
-      - 192.168.178.1
+      # Optional: lokaler NTP-Server (z. B. Router). Dazu die Zeile
+      # einkommentieren und die Adresse anpassen:
+      # - 192.168.x.1
       - de.pool.ntp.org
       - pool.ntp.org
 
@@ -244,7 +257,7 @@ sensor:
     unit_of_measurement: "V"
     accuracy_decimals: 2
     filters:
-      - multiply: 1.994
+      - multiply: ${battery_calibration}
   - platform: template
     name: "Akkustand"
     id: battery_percent
